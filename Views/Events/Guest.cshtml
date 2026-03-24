@@ -1,0 +1,67 @@
+﻿<!-- File: Views/Events/Guest.cshtml -->
+@{
+    ViewData["Title"] = "Гостевой режим";
+    Layout = "_Layout";
+}
+
+<div class="page">
+    <div style="text-align:center; padding:40px 20px;">
+
+        <div style="font-size:48px; margin-bottom:16px;">👋</div>
+
+        <div class="page-title" style="text-align:center;">
+            Добро пожаловать в EventPlanner
+        </div>
+
+        <p style="font-size:13px; color:var(--text-sub);
+                  max-width:400px; margin:0 auto 24px;">
+            В гостевом режиме вы можете ознакомиться с возможностями системы,
+            но для создания мероприятий и участия в них необходимо
+            войти в аккаунт.
+        </p>
+
+        <!-- Возможности системы -->
+        <div style="display:grid; grid-template-columns:repeat(3,1fr);
+                    gap:12px; max-width:600px; margin:0 auto 32px;
+                    text-align:left;">
+            <div class="stat-card">
+                <div style="font-size:20px; margin-bottom:8px;">📅</div>
+                <div class="bold" style="font-size:13px; margin-bottom:4px;">
+                    Планирование дат
+                </div>
+                <div class="text-sub">
+                    Предлагайте даты и голосуйте за удобное время
+                </div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size:20px; margin-bottom:8px;">✅</div>
+                <div class="bold" style="font-size:13px; margin-bottom:4px;">
+                    Управление задачами
+                </div>
+                <div class="text-sub">
+                    Создавайте чек-листы и отслеживайте прогресс
+                </div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size:20px; margin-bottom:8px;">👥</div>
+                <div class="bold" style="font-size:13px; margin-bottom:4px;">
+                    Совместная работа
+                </div>
+                <div class="text-sub">
+                    Приглашайте участников и координируйте подготовку
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:12px; justify-content:center;">
+            <a asp-action="Login" asp-controller="Account"
+               class="btn-ep btn-primary-ep">
+                Войти в аккаунт
+            </a>
+            <a asp-action="Register" asp-controller="Account"
+               class="btn-ep btn-outline-ep">
+                Зарегистрироваться
+            </a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,208 @@
+﻿<!-- File: Views/Account/Profile.cshtml -->
+@model EventPlanner.Models.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "Профиль";
+}
+
+<div class="page">
+    <div class="page-title">Профиль пользователя</div>
+
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="alert-ep alert-success mb-16">@ok</div>
+    }
+    @if (TempData["PasswordError"] is string pwdErr)
+    {
+        <div class="alert-ep alert-error mb-16">@pwdErr</div>
+    }
+
+    <!-- Основная информация -->
+    <div class="event-card mb-16">
+        <div style="display:flex; align-items:center;
+                    gap:16px; flex-wrap:wrap;">
+            <!-- Аватар-заглушка -->
+            <div style="width:52px; height:52px; border-radius:50%;
+                        background:var(--accent); display:flex;
+                        align-items:center; justify-content:center;
+                        font-size:20px; font-weight:600; color:#fff;
+                        flex-shrink:0;">
+                @Model.Login[0].ToString().ToUpper()
+            </div>
+            <div>
+                <div class="bold" style="font-size:16px;">
+                    @Model.Login
+                </div>
+                <div class="text-sub" style="margin-top:2px;">
+                    @Model.Email
+                </div>
+                <div style="display:flex; gap:12px; margin-top:6px;
+                            font-size:12px; color:var(--text-sub);">
+                    <span>📅 Зарегистрирован: @Model.RegistrationDate</span>
+                    @if (Model.LastLoginDate is not null)
+                    {
+                        <span>🕐 Последний вход: @Model.LastLoginDate</span>
+                    }
+                </div>
+            </div>
+            <div style="margin-left:auto;">
+                @if (Model.IsPublic)
+                {
+                    <span class="badge-ep badge-green">🌐 Открытый аккаунт</span>
+                }
+                else
+                {
+                    <span class="badge-ep badge-grey">🔒 Закрытый аккаунт</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr;
+                gap:16px; align-items:start;">
+
+        <!-- Видимость аккаунта -->
+        <div class="panel-ep">
+            <h4>Видимость в поиске</h4>
+            <p style="font-size:12px; color:var(--text-sub); margin-bottom:12px;">
+                @if (Model.IsPublic)
+                {
+                    <span>
+                        Ваш аккаунт <strong>открытый</strong> — другие пользователи
+                        могут найти вас при добавлении участников.
+                    </span>
+                }
+                else
+                {
+                    <span>
+                        Ваш аккаунт <strong>закрытый</strong> — вас можно добавить
+                        только по точному логину или email.
+                    </span>
+                }
+            </p>
+            <form asp-action="TogglePublic" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit"
+                        class="btn-ep @(Model.IsPublic ? "btn-outline-ep" : "btn-primary-ep")">
+                    @(Model.IsPublic ? "🔒 Сделать закрытым" : "🌐 Сделать открытым")
+                </button>
+            </form>
+        </div>
+
+        <!-- Смена пароля -->
+        <div class="panel-ep">
+            <h4>Сменить пароль</h4>
+            <form asp-action="ChangePassword" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="form-group-ep">
+                    <label>Текущий пароль</label>
+                    <div class="password-wrap">
+                        <input type="password" name="CurrentPassword"
+                               id="curPwd"
+                               placeholder="Введите текущий пароль"
+                               required />
+                        <button type="button" class="pwd-toggle"
+                                onclick="togglePassword('curPwd', this)">
+                            👁
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group-ep">
+                    <label>Новый пароль</label>
+                    <div class="password-wrap">
+                        <input type="password" name="NewPassword"
+                               id="newPwd"
+                               placeholder="Минимум 6 символов"
+                               oninput="checkStrength(this.value)"
+                               required />
+                        <button type="button" class="pwd-toggle"
+                                onclick="togglePassword('newPwd', this)">
+                            👁
+                        </button>
+                    </div>
+                    <div style="margin-top:5px;">
+                        <div class="strength-bar">
+                            <div id="strengthFill" class="strength-fill"></div>
+                        </div>
+                        <div id="strengthLabel"
+                             style="font-size:11px; margin-top:3px;
+                                    color:var(--text-sub);"></div>
+                    </div>
+                </div>
+
+                <div class="form-group-ep" style="margin-bottom:12px;">
+                    <label>Повторите пароль</label>
+                    <div class="password-wrap">
+                        <input type="password" name="ConfirmPassword"
+                               id="confPwd"
+                               placeholder="Повторите новый пароль"
+                               oninput="checkMatch()"
+                               required />
+                        <button type="button" class="pwd-toggle"
+                                onclick="togglePassword('confPwd', this)">
+                            👁
+                        </button>
+                    </div>
+                    <div id="matchLabel"
+                         style="font-size:11px; margin-top:3px;"></div>
+                </div>
+
+                <button type="submit"
+                        class="btn-ep btn-primary-ep btn-sm-ep">
+                    Сохранить пароль
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function togglePassword(id, btn) {
+            const input = document.getElementById(id);
+            input.type  = input.type === 'password' ? 'text' : 'password';
+            btn.textContent = input.type === 'password' ? '👁' : '🙈';
+        }
+
+        function checkStrength(pwd) {
+            const fill  = document.getElementById('strengthFill');
+            const label = document.getElementById('strengthLabel');
+            if (!pwd) { fill.style.width = '0'; label.textContent = ''; return; }
+
+            let score = 0;
+            if (pwd.length >= 6)  score++;
+            if (pwd.length >= 10) score++;
+            if (/[A-Z]/.test(pwd))        score++;
+            if (/[0-9]/.test(pwd))        score++;
+            if (/[^a-zA-Z0-9]/.test(pwd)) score++;
+
+            const levels = [
+                { pct:'20%', color:'#C94040', text:'Очень слабый' },
+                { pct:'40%', color:'#e07b39', text:'Слабый'       },
+                { pct:'60%', color:'#d4a017', text:'Средний'      },
+                { pct:'80%', color:'#5a9e6f', text:'Хороший'      },
+                { pct:'100%',color:'#2D9B6F', text:'Сильный'      },
+            ];
+            const lvl = levels[Math.min(score - 1, 4)] ?? levels[0];
+            fill.style.width      = lvl.pct;
+            fill.style.background = lvl.color;
+            label.style.color     = lvl.color;
+            label.textContent     = lvl.text;
+        }
+
+        function checkMatch() {
+            const pwd    = document.getElementById('newPwd').value;
+            const conf   = document.getElementById('confPwd').value;
+            const label  = document.getElementById('matchLabel');
+            if (!conf) { label.textContent = ''; return; }
+            if (pwd === conf) {
+                label.style.color   = '#2D9B6F';
+                label.textContent   = '✓ Пароли совпадают';
+            } else {
+                label.style.color   = '#C94040';
+                label.textContent   = '✗ Пароли не совпадают';
+            }
+        }
+    </script>
+}

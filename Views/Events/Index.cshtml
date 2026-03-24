@@ -1,0 +1,235 @@
+﻿<!-- File: Views/Events/Index.cshtml -->
+@model EventPlanner.Models.ViewModels.EventsDashboardViewModel
+@{
+    ViewData["Title"] = "Мои мероприятия";
+}
+
+<div class="page">
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert-ep alert-error mb-16">@err</div>
+    }
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="alert-ep alert-success mb-16">@ok</div>
+    }
+    <div class="page-title">Мои мероприятия</div>
+
+    <!-- Карточки статистики -->
+    <div class="stats">
+        <div class="stat-card">
+            <div class="val">@Model.ActiveCount</div>
+            <div class="lbl">Активных мероприятий</div>
+        </div>
+        <div class="stat-card">
+            <div class="val">@Model.DoneTasks / @Model.TotalTasks</div>
+            <div class="lbl">Задач выполнено</div>
+        </div>
+        <div class="stat-card">
+            @if (Model.NearestDate.HasValue)
+            {
+                <div class="val">
+                    @Model.NearestDate.Value.ToString("d MMM",
+                    new System.Globalization.CultureInfo("ru-RU"))
+            </div>
+                        }
+            else
+            {
+                <div class="val" style="font-size:16px; color: var(--text-sub);">—</div>
+            }
+            <div class="lbl">Ближайшее событие</div>
+        </div>
+    </div>
+
+    <!-- Заголовок таблицы + кнопка -->
+    <div class="section-head">
+        <h3>Список мероприятий</h3>
+        <button type="button"
+                class="btn-ep btn-primary-ep btn-sm-ep"
+                data-bs-toggle="modal"
+                data-bs-target="#createEventModal">
+            + Создать мероприятие
+        </button>
+    </div>
+
+    @if (!Model.Events.Any())
+    {
+        <div style="padding: 32px; text-align:center; color: var(--text-sub);
+                        border: 1px dashed var(--border); border-radius: var(--radius);">
+            У вас пока нет мероприятий.<br />
+            <button type="button"
+                    class="btn-ep btn-primary-ep btn-sm-ep"
+                    style="margin-top:12px;"
+                    data-bs-toggle="modal"
+                    data-bs-target="#createEventModal">
+                Создать первое мероприятие
+            </button>
+        </div>
+    }
+    else
+    {
+        <table class="tbl">
+            <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Место</th>
+                    <th>Роль</th>
+                    <th>Статус</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ev in Model.Events)
+                {
+                    <tr data-href="/Events/Details/@ev.Id"
+                        style="cursor:pointer;"
+                        ondblclick="window.open(this.dataset.href, '_blank')">
+                        <td class="bold">@ev.Title</td>
+                        <td class="text-sub">@(ev.VenueName ?? "—")</td>
+                        <td>
+                            @if (ev.RoleName == "Организатор")
+                            {
+                                <span class="badge-ep badge-blue">Организатор</span>
+                            }
+                            else
+                            {
+                                <span class="badge-ep badge-grey">Участник</span>
+                            }
+                        </td>
+                        <td>
+                            @if (ev.StatusName == "Активное")
+                            {
+                                <span class="badge-ep badge-green">Активное</span>
+                            }
+                            else
+                            {
+                                <span class="badge-ep badge-grey">Архивное</span>
+                            }
+                        </td>
+                        <td>
+                            <a href="/Events/Details/@ev.Id"
+                               target="_blank"
+                               class="btn-ep btn-outline-ep btn-sm-ep"
+                               onclick="event.stopPropagation()">
+                                Открыть ↗
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    <!-- Модальное окно создания мероприятия -->
+    <div class="modal fade" id="createEventModal" tabindex="-1"
+         aria-labelledby="createEventModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered"
+             style="max-width:560px;">
+            <div class="modal-content"
+                 style="border:1px solid var(--border);
+                    border-radius:8px; font-family:'IBM Plex Sans',sans-serif;">
+
+                <!-- Шапка -->
+                <div class="modal-header"
+                     style="border-bottom:1px solid var(--border); padding:16px 20px;">
+                    <h5 class="modal-title"
+                        style="font-size:15px; font-weight:600; margin:0;"
+                        id="createEventModalLabel">
+                        Создание мероприятия
+                    </h5>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Закрыть"></button>
+                </div>
+
+                <!-- Форма -->
+                <form asp-controller="Events" asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="modal-body" style="padding:20px;">
+
+                        <!-- Ошибки валидации -->
+                        <div id="modalErrors" style="display:none;"
+                             class="alert-ep alert-error mb-16"></div>
+
+                        <!-- Название -->
+                        <div class="form-group-ep">
+                            <label for="m_Title">
+                                Название <span class="field-required">*</span>
+                            </label>
+                            <input type="text" id="m_Title" name="Title"
+                                   placeholder="Например: День рождения Андрея"
+                                   maxlength="100" required />
+                        </div>
+
+                        <!-- Описание -->
+                        <div class="form-group-ep">
+                            <label for="m_Description">Описание</label>
+                            <textarea id="m_Description" name="Description"
+                                      placeholder="Краткое описание мероприятия"
+                                      rows="2"></textarea>
+                        </div>
+
+                        <!-- Цель + Категория -->
+                        <div class="form-row-ep">
+                            <div class="form-group-ep" style="flex:1">
+                                <label for="m_Goal">Цель</label>
+                                <input type="text" id="m_Goal" name="Goal"
+                                       placeholder="Например: Праздник"
+                                       maxlength="255" />
+                            </div>
+                            <div class="form-group-ep" style="flex:0 0 180px">
+                                <label for="m_CategoryId">Категория</label>
+                                <select id="m_CategoryId" name="CategoryId">
+                                    <option value="">— Выберите —</option>
+                                    @foreach (var cat in Model.Categories)
+                                    {
+                                        <option value="@cat.Value">@cat.Text</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Место проведения -->
+                        <div class="form-group-ep" style="margin-bottom:0;">
+                            <label for="m_VenueName">Место проведения</label>
+                            <input type="text" id="m_VenueName" name="VenueName"
+                                   placeholder="Адрес или название площадки"
+                                   maxlength="255" />
+                        </div>
+                    </div>
+
+                    <!-- Футер -->
+                    <div class="modal-footer"
+                         style="border-top:1px solid var(--border);
+                            padding:12px 20px; display:flex; gap:8px;
+                            justify-content:flex-start;">
+                        <button type="submit"
+                                class="btn-ep btn-primary-ep">
+                            Создать мероприятие
+                        </button>
+                        <button type="button"
+                                class="btn-ep btn-outline-ep"
+                                data-bs-dismiss="modal">
+                            Отмена
+                        </button>
+                        <p class="field-hint" style="margin:0 0 0 auto; align-self:center;">
+                            <span class="field-required">*</span> — обязательное
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Одиночный клик на кнопку "Открыть" — в новой вкладке
+        document.querySelectorAll('[data-open-event]').forEach(btn => {
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                window.open(btn.dataset.openEvent, '_blank');
+            });
+        });
+    </script>
+}

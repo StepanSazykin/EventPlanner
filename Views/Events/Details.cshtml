@@ -1,0 +1,926 @@
+﻿<!-- File: Views/Events/Details.cshtml -->
+@model EventPlanner.Models.ViewModels.EventDetailsViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var culture = new System.Globalization.CultureInfo("ru-RU");
+    var doneTasks = Model.Tasks.Where(t => t.IsDone).ToList();
+    var activeTasks = Model.Tasks.Where(t => !t.IsDone).ToList();
+}
+
+<div class="page">
+
+    <!-- Кнопка назад -->
+    <div style="margin-bottom:12px;">
+        <a asp-action="Index" asp-controller="Events"
+           class="btn-ep btn-outline-ep btn-sm-ep">
+            ← Назад к списку
+        </a>
+    </div>
+
+    <!-- Карточка мероприятия -->
+    <div class="event-card mb-16">
+        <div style="display:flex; justify-content:space-between;
+                    align-items:flex-start; flex-wrap:wrap; gap:8px;">
+            <div>
+                <div class="bold" style="font-size:16px;">@Model.Title</div>
+                <div style="font-size:12px; color:var(--text-sub);
+                            margin-top:6px; display:flex; gap:16px; flex-wrap:wrap;">
+                    @if (!string.IsNullOrEmpty(Model.VenueName))
+                    {
+                        <span>📍 @Model.VenueName</span>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Goal))
+                    {
+                        <span>🎯 @Model.Goal</span>
+                    }
+                    <span>
+                        @if (Model.StatusName == "Активное")
+                        {
+                            <span class="badge-ep badge-green">Активное</span>
+                        }
+                        else
+                        {
+
+                            <span class="badge-ep badge-grey">@Model.StatusName</span>
+                        }
+                    </span>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.Description))
+                {
+                    <div style="font-size:12px; color:var(--text-sub); margin-top:6px;">
+                        @Model.Description
+                    </div>
+                }
+            </div>
+
+            @if (Model.IsOrganizer)
+            {
+                <div style="display:flex; gap:8px; flex-shrink:0;">
+                    <a asp-action="Edit" asp-route-id="@Model.Id"
+                       class="btn-ep btn-outline-ep btn-sm-ep">
+                        Редактировать
+                    </a>
+                    @if (Model.StatusName == "Активное")
+                    {
+                        <form asp-action="SetStatus" method="post"
+                              style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="statusName" value="Архивное" />
+                            <button type="submit"
+                                    class="btn-ep btn-danger-ep btn-sm-ep"
+                                    onclick="return confirm('Архивировать мероприятие?')">
+                                Архивировать
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="SetStatus" method="post"
+                              style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="statusName" value="Активное" />
+                            <button type="submit"
+                                    class="btn-ep btn-primary-ep btn-sm-ep">
+                                Восстановить
+                            </button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Вкладки -->
+    <div class="tabs-ep">
+        <a href="@Url.Action("Details", new { id = Model.Id, tab = "participants" })"
+           class="tab-ep @(Model.ActiveTab == "participants" ? "active" : "")">
+            Участники <span style="color:var(--text-sub); font-weight:400;">
+                (@Model.Participants.Count)
+            </span>
+        </a>
+        <a href="@Url.Action("Details", new { id = Model.Id, tab = "dates" })"
+           class="tab-ep @(Model.ActiveTab == "dates" ? "active" : "")">
+            Выбор даты
+        </a>
+        <a href="@Url.Action("Details", new { id = Model.Id, tab = "tasks" })"
+           class="tab-ep @(Model.ActiveTab == "tasks" ? "active" : "")">
+            Задачи
+            @if (Model.TotalTasks > 0)
+            {
+                <span style="color:var(--text-sub); font-weight:400;">
+                    (@Model.DoneTasks/@Model.TotalTasks)
+                </span>
+            }
+        </a>
+    </div>
+
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert-ep alert-error mb-16">@err</div>
+    }
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="alert-ep alert-success mb-16">@ok</div>
+    }
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- Вкладка: Участники                                         -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    @if (Model.ActiveTab == "participants")
+    {
+        <div class="section-head mb-12">
+            <h3>Участники мероприятия</h3>
+        </div>
+
+        <table class="tbl mb-16">
+            <thead>
+                <tr>
+                    <th>Участник</th>
+                    <th>Роль</th>
+                    <th>Добавлен</th>
+                    @if (Model.IsOrganizer)
+                    {
+                        <th style="width:90px;"></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Participants)
+                {
+                    <tr>
+                        <td class="bold">@p.Login</td>
+                        <td>
+                            @if (p.RoleName == "Организатор")
+                            {
+                                <span class="badge-ep badge-blue">Организатор</span>
+                            }
+                            else
+                            {
+
+                                <span class="badge-ep badge-grey">Участник</span>
+                            }
+                        </td>
+                        <td class="text-sub">@p.AddedAt</td>
+                        @if (Model.IsOrganizer)
+                        {
+                            <td>
+                                @if (p.RoleName != "Организатор")
+                                {
+                                    <form asp-action="RemoveParticipant"
+                                          method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="eventId"
+                                               value="@Model.Id" />
+                                        <input type="hidden" name="participantUserId"
+                                               value="@p.UserId" />
+                                        <button type="submit"
+                                                class="btn-ep btn-danger-ep btn-sm-ep"
+                                                onclick="return confirm('Удалить участника?')">
+                                            Удалить
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (Model.IsOrganizer)
+        {
+            <div class="panel-ep">
+                <h4>Добавить участника</h4>
+                <!-- Поиск с автодополнением -->
+                <div style="position:relative;">
+                    <div style="display:flex; gap:8px; align-items:flex-start;">
+                        <div style="flex:1; position:relative;">
+                            <input type="text"
+                                   id="participantSearch"
+                                   placeholder="Начните вводить логин или email..."
+                                   autocomplete="off"
+                                   oninput="searchUsers(this.value)"
+                                   style="width:100%;" />
+                            <!-- Дропдаун результатов -->
+                            <div id="searchDropdown"
+                                 style="display:none; position:absolute; top:100%;
+                                                left:0; right:0; z-index:200;
+                                                background:var(--surface);
+                                                border:1px solid var(--border);
+                                                border-radius:var(--radius);
+                                                box-shadow:var(--shadow);
+                                                max-height:200px; overflow-y:auto;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Скрытая форма добавления -->
+                    <form id="addParticipantForm"
+                          asp-action="AddParticipant" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="eventId" value="@Model.Id" />
+                        <input type="hidden" id="selectedLogin"
+                               name="loginOrEmail" />
+                    </form>
+                </div>
+
+                <p class="field-hint mt-8">
+                    Пользователи с открытым аккаунтом отображаются в поиске.
+                    Пользователей с закрытым аккаунтом можно найти по точному логину или email.
+                </p>
+            </div>
+            @if (Model.IsOrganizer)
+            {
+                <div class="panel-ep" style="margin-top:12px;">
+                    <h4>Пригласить по ссылке</h4>
+
+                    @if (TempData["InviteLink"] is string link)
+                    {
+                        <div style="display:flex; gap:8px; align-items:center;
+                                        margin-bottom:10px;">
+                            <input type="text" id="inviteLink"
+                                   value="@link" readonly
+                                   style="flex:1; font-size:12px;
+                                              background:var(--bg);" />
+                            <button type="button"
+                                    class="btn-ep btn-outline-ep btn-sm-ep"
+                                    onclick="copyInviteLink()">
+                                Копировать
+                            </button>
+                        </div>
+                        <p class="field-hint">Ссылка действительна 7 дней</p>
+                    }
+
+                    <form asp-action="CreateInvite" method="post"
+                          style="margin-top:8px;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="eventId" value="@Model.Id" />
+                        <button type="submit"
+                                class="btn-ep btn-outline-ep btn-sm-ep">
+                            🔗 Создать ссылку-приглашение
+                        </button>
+                    </form>
+                </div>
+            }
+        }
+    }
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- Вкладка: Выбор даты                                        -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    @if (Model.ActiveTab == "dates")
+    {
+        <!-- Итоговая дата -->
+        @if (Model.FinalDateStr is not null)
+        {
+            <div style="background:var(--green-lt); border:1px solid #9FD6BB;
+                            border-radius:var(--radius); padding:12px 16px;
+                            margin-bottom:16px; display:flex; align-items:center; gap:10px;">
+                <span style="font-size:18px;">📅</span>
+                <div>
+                    <div style="font-size:11px; font-weight:600; color:var(--green);
+                                    text-transform:uppercase; letter-spacing:.05em;">
+                        Итоговая дата мероприятия
+                    </div>
+                    <div style="font-size:15px; font-weight:600; color:var(--green);
+                                    margin-top:2px;">
+                        @Model.FinalDateStr
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="section-head mb-12">
+            <h3>Предложенные даты</h3>
+            <span class="text-sub">
+                Проголосовало: @(Model.ProposedDates.SelectMany(d => d.VoteDetails).Select(v => v.Login).Distinct().Count())
+                из @Model.TotalParticipants участников
+                @if (Model.AllVoted)
+                {
+                    <span class="badge-ep badge-green" style="margin-left:4px;">все проголосовали</span>
+                }
+            </span>
+        </div>
+
+        @if (!Model.ProposedDates.Any())
+        {
+            <div style="padding:20px; text-align:center; color:var(--text-sub);
+                            border:1px dashed var(--border); border-radius:var(--radius);
+                            margin-bottom:16px;">
+                Даты пока не предложены
+            </div>
+        }
+        else
+        {
+            <form asp-action="VoteDate" method="post" id="votingForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="eventId" value="@Model.Id" />
+
+                <div style="border:1px solid var(--border); border-radius:var(--radius);
+                                background:var(--surface); margin-bottom:16px; overflow:hidden;">
+
+                    <!-- Заголовок -->
+                    <div style="display:grid;
+                    grid-template-columns: 28px 1fr 110px 80px 100px 70px 36px;
+                    gap:8px; padding:7px 14px;
+                    background:var(--bg);
+                    border-bottom:1px solid var(--border);
+                    font-size:11px; font-weight:600;
+                    letter-spacing:.05em; text-transform:uppercase;
+                    color:var(--text-sub);">
+                        <div></div>
+                        <div>Дата</div>
+                        <div>Предложил</div>
+                        <div>Время</div>
+                        <div style="text-align:center;">Голоса</div>
+                        <div></div>
+                        <div></div>
+                    </div>
+
+                    @foreach (var d in Model.ProposedDates)
+                    {
+                        var rowBg = d.IsFinal ? "rgba(45,155,111,.06)" :
+                        d.IsLeader ? "rgba(45,155,111,.02)" : "transparent";
+
+                        <div style="border-bottom:1px solid var(--border);">
+
+                            <!-- Основная строка -->
+                            <div style="display:grid;
+                                grid-template-columns: 28px 1fr 110px 80px 100px 70px 36px;
+                                gap:8px; padding:10px 14px;
+                                align-items:center;
+                                background:@rowBg;">
+
+                                <!-- 1. Чекбокс -->
+                                <input type="checkbox"
+                                       name="selectedDateIds"
+                                       value="@d.Id"
+                                       @(d.UserVoted ? "checked" : "")
+                                       @(Model.UserHasVoted ? "disabled" : "")
+                                       class="vote-checkbox"
+                                       style="width:15px; height:15px; cursor:pointer;" />
+
+                                <!-- 2. Дата -->
+                                <div style="font-size:13px; font-weight:500;
+                                    color:@(d.IsFinal ? "var(--green)" :
+                                                                    d.IsLeader ? "var(--green)" : "var(--text)");">
+                        @d.Date.ToString("d MMMM yyyy", culture)
+                        @if (d.IsFinal)
+                                    {
+                                        <span style="font-size:11px; margin-left:4px;">📅 итоговая</span>
+                                    }
+                            </div>
+
+                            <!-- 3. Кто предложил -->
+                            <div style="font-size:12px; color:var(--text-sub);">
+                                @(d.ProposedByLogin ?? "—")
+                            </div>
+
+                            <!-- 4. Время -->
+                            <div style="font-size:13px; color:var(--text-sub);">
+                                @(d.Time.HasValue? d.Time.Value.ToString("HH:mm") : "—")
+                            </div>
+
+                            <!-- 5. Голоса -->
+                            <div style="text-align:center; font-size:12px;
+                                color:@(d.IsLeader ? "var(--green)" : "var(--text-sub)");
+                                font-weight:@(d.IsLeader ? "600" : "400");">
+                                @d.VoteCount
+                                @(d.VoteCount == 1 ? "голос" :
+                                                        d.VoteCount is >= 2 and <= 4 ? "голоса" : "голосов")
+                        @(d.IsLeader ? "✓" : "")
+                    </div>
+
+                                <!-- 6. Бейдж -->
+                                <div>
+                        @if (d.IsFinal)
+                                    {
+                                        <span class="badge-ep badge-green">Финал</span>
+                                    }
+                                    else if (d.IsLeader)
+                                    {
+
+                                        <span class="badge-ep badge-green">Лидер</span>
+                                    }
+                                    else
+                                    {
+
+                                        <span class="badge-ep badge-grey">—</span>
+                                    }
+                                </div>
+
+                                <!-- 7. Удалить — ТОЛЬКО КНОПКА БЕЗ ФОРМЫ -->
+                                <div>
+                                    @if (Model.IsOrganizer)
+                                    {
+                                        <button type="button"
+                                                class="btn-ep btn-danger-ep btn-sm-ep"
+                                                onclick="removeDate(@d.Id)"
+                                                style="padding:3px 7px;">
+                                            ✕
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Детали голосов -->
+                            @if (d.VoteDetails.Any())
+                            {
+                                <div id="details-@d.Id"
+                                     style="display:none; padding:8px 14px 12px;
+                                        background:var(--bg);
+                                        border-top:1px solid var(--border);">
+                                    <div style="font-size:11px; font-weight:600;
+                                            color:var(--text-sub); margin-bottom:6px;
+                                            text-transform:uppercase; letter-spacing:.04em;">
+                                        Кто проголосовал
+                                    </div>
+                                    @foreach (var v in d.VoteDetails)
+                                    {
+                                        <div style="font-size:12px; padding:4px 0;
+                                                    display:flex; gap:12px;
+                                                    border-bottom:1px solid var(--border);">
+                                            <span style="font-weight:600; flex:0 0 120px;">@v.Login</span>
+                                            <span style="color:var(--text-sub);">
+                                                @v.VotedAt.ToString("dd.MM.yyyy HH:mm")
+                                            </span>
+                                            @if (v.ChangedCount > 0)
+                                            {
+                                                <span class="badge-ep badge-grey">
+                                                    менял @v.ChangedCount раз
+                                                </span>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                                <div style="padding:4px 14px 8px; background:var(--bg);">
+                                    <button type="button"
+                                            onclick="toggleDetails(@d.Id)"
+                                            class="btn-ep btn-outline-ep btn-sm-ep"
+                                            style="font-size:11px;">
+                                        Подробности ▾
+                                    </button>
+                                </div>
+                            }
+
+                            <!-- Назначить итоговой — ТОЛЬКО КНОПКА БЕЗ ФОРМЫ -->
+                            @if (Model.IsOrganizer && !d.IsFinal)
+                            {
+                                <div style="padding:4px 14px 8px; background:@rowBg;">
+                                    <button type="button"
+                                            class="btn-ep btn-outline-ep btn-sm-ep"
+                                            style="font-size:11px;"
+                                            onclick="setFinalDate(@d.Id, @Model.AllVoted.ToString().ToLower())">
+                                        📅 Назначить итоговой
+                                    </button>
+                                </div>
+                            }
+
+                        </div>
+                    }
+                </div>
+
+                <!-- Кнопки голосования -->
+                <div id="saveVoteBlock"
+                     style="@(Model.UserHasVoted ? "display:none" : "display:block")">
+                    <button type="submit" class="btn-ep btn-primary-ep btn-sm-ep">
+                        Сохранить голос
+                    </button>
+                </div>
+
+                <div id="votedBlock"
+                     style="@(Model.UserHasVoted ? "display:flex" : "display:none");
+                    gap:8px; align-items:center;">
+                    <span class="badge-ep badge-green">✓ Вы проголосовали</span>
+                    <button type="button"
+                            class="btn-ep btn-outline-ep btn-sm-ep"
+                            onclick="enableVoting()">
+                        Изменить голос
+                    </button>
+                </div>
+            </form>
+        }
+
+        @if (Model.FinalDateId is null)
+        {
+            <div class="panel-ep">
+                <h4>Предложить новую дату</h4>
+                <form asp-action="ProposeDate" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="eventId" value="@Model.Id" />
+                    <div class="form-row-ep">
+                        <div class="form-group-ep" style="flex:1; margin-bottom:0;">
+                            <label>Дата <span class="field-required">*</span></label>
+                            <input type="date" name="proposedDate" required />
+                        </div>
+                        <div class="form-group-ep" style="flex:0 0 160px; margin-bottom:0;">
+                            <label>Время (необязательно)</label>
+                            <input type="time" name="proposedTime" />
+                        </div>
+                        <div style="display:flex; align-items:flex-end; padding-bottom:1px;">
+                            <button type="submit" class="btn-ep btn-primary-ep btn-sm-ep">
+                                Предложить
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="panel-ep" style="background:var(--green-lt);
+                 border-color:#9FD6BB; text-align:center;
+                 color:var(--green); font-size:13px; padding:12px 16px;">
+                📅 Итоговая дата уже назначена. Предложение новых дат недоступно.
+            </div>
+        }
+    }
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- Вкладка: Задачи                                            -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    @if (Model.ActiveTab == "tasks")
+    {
+        <!-- Прогресс -->
+        <div style="margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between;
+                            font-size:12px; color:var(--text-sub); margin-bottom:5px;">
+                <span class="bold" style="color:var(--text);">Прогресс подготовки</span>
+                <span>@Model.DoneTasks / @Model.TotalTasks задач выполнено</span>
+            </div>
+            <div class="progress-ep">
+                <div class="progress-fill-ep"
+                     style="width:@Model.ProgressPct%"></div>
+            </div>
+        </div>
+
+        <!-- Активные задачи -->
+        @if (activeTasks.Any())
+        {
+            <div class="section-head mb-12">
+                <h3>
+                    Невыполненные задачи
+                    <span style="color:var(--text-sub); font-weight:400;">
+                        (@activeTasks.Count)
+                    </span>
+                </h3>
+            </div>
+            <table class="tbl mb-16">
+                <thead>
+                    <tr>
+                        <th>Задача</th>
+                        <th>Ответственный</th>
+                        <th style="width:140px;"></th>
+                        @if (Model.IsOrganizer)
+                        {
+                            <th style="width:80px;"></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in activeTasks)
+                    {
+                        <tr>
+                            <td>@t.Description</td>
+                            <td>
+                                @if (t.AssigneeId is not null)
+                                {
+                                    <span class="bold">@t.AssigneeName</span>
+                                }
+                                else if (t.CanAssign)
+                                {
+                                    <!-- Назначить прямо в таблице -->
+                                    <form asp-action="AssignTask" method="post"
+                                          style="display:flex; gap:6px;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="eventId" value="@Model.Id" />
+                                        <input type="hidden" name="taskId" value="@t.Id" />
+                                        <select name="assigneeId"
+                                                style="font-size:12px; padding:3px 6px;">
+                                            <option value="">— выбрать —</option>
+                                            @foreach (var opt in Model.AssignableOptions)
+                                            {
+                                                <option value="@opt.Value">@opt.Text</option>
+                                            }
+                                        </select>
+                                        <button type="submit"
+                                                class="btn-ep btn-primary-ep btn-sm-ep">
+                                            ✓
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-sub">—</span>
+                                }
+                            </td>
+                            <td>
+                                <div style="display:flex; gap:4px;">
+                                    @if (t.CanComplete)
+                                    {
+                                        <form asp-action="CompleteTask" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="eventId" value="@Model.Id" />
+                                            <input type="hidden" name="taskId" value="@t.Id" />
+                                            <button type="submit"
+                                                    class="btn-ep btn-primary-ep btn-sm-ep">
+                                                ✓ Выполнить
+                                            </button>
+                                        </form>
+                                    }
+                                    @if (t.AssigneeId == Model.CurrentUserId && !t.IsDone)
+                                    {
+                                        <form asp-action="LeaveTask" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="eventId" value="@Model.Id" />
+                                            <input type="hidden" name="taskId" value="@t.Id" />
+                                            <button type="submit"
+                                                    class="btn-ep btn-outline-ep btn-sm-ep"
+                                                    onclick="return confirm('Отказаться от задачи?')">
+                                                Отказаться
+                                            </button>
+                                        </form>
+                                    }
+                                    @if (t.AssigneeId == null)
+                                    {
+                                        var isMeAssignee = false;
+                                        @if (!isMeAssignee)
+                                        {
+                                            <form asp-action="TakeTask" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="eventId" value="@Model.Id" />
+                                                <input type="hidden" name="taskId" value="@t.Id" />
+                                                <button type="submit"
+                                                        class="btn-ep btn-outline-ep btn-sm-ep">
+                                                    Взять
+                                                </button>
+                                            </form>
+                                        }
+                                    }
+                                </div>
+                            </td>
+                            @if (Model.IsOrganizer)
+                            {
+                                <td>
+                                    @if (t.CanDelete)
+                                    {
+                                        <form asp-action="DeleteTask" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="eventId" value="@Model.Id" />
+                                            <input type="hidden" name="taskId" value="@t.Id" />
+                                            <button type="submit"
+                                                    class="btn-ep btn-danger-ep btn-sm-ep"
+                                                    onclick="return confirm('Удалить задачу?')">
+                                                Удалить
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else if (!doneTasks.Any())
+        {
+            <div style="padding:20px; text-align:center; color:var(--text-sub);
+                                border:1px dashed var(--border); border-radius:var(--radius);
+                                margin-bottom:16px;">
+                Задачи пока не добавлены
+            </div>
+        }
+
+        <!-- Выполненные задачи -->
+        @if (doneTasks.Any())
+        {
+            <div class="section-head mb-12" style="margin-top:8px;">
+                <h3 style="color:var(--green);">
+                    Выполненные задачи
+                    <span style="font-weight:400;">
+                        (@doneTasks.Count)
+                    </span>
+                </h3>
+            </div>
+            <table class="tbl mb-16">
+                <thead>
+                    <tr>
+                        <th>Задача</th>
+                        <th>Ответственный</th>
+                        <th style="width:80px;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in doneTasks)
+                    {
+                        <tr style="opacity:.75;">
+                            <td style="text-decoration:line-through;
+                                                   color:var(--text-sub);">
+                                @t.Description
+                            </td>
+                            <td class="text-sub">@(t.AssigneeName ?? "—")</td>
+                            <td>
+                                <span class="badge-ep badge-green">✓</span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        @if (Model.IsOrganizer)
+        {
+            <div class="panel-ep">
+                <h4>Добавить задачу</h4>
+                <form asp-action="AddTask" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="eventId" value="@Model.Id" />
+                    <div class="form-row-ep">
+                        <div class="form-group-ep" style="flex:1; margin-bottom:0;">
+                            <label>
+                                Описание
+                                <span class="field-required">*</span>
+                            </label>
+                            <input type="text" name="description"
+                                   placeholder="Например: Купить украшения"
+                                   required />
+                        </div>
+                        <div class="form-group-ep"
+                             style="flex:0 0 200px; margin-bottom:0;">
+                            <label>Ответственный</label>
+                            <select name="assigneeId">
+                                <option value="">— Не назначен —</option>
+                                @foreach (var opt in Model.ParticipantOptions)
+                                {
+                                    <option value="@opt.Value">@opt.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div style="display:flex; align-items:flex-end;
+                                            padding-bottom:1px;">
+                            <button type="submit"
+                                    class="btn-ep btn-primary-ep btn-sm-ep">
+                                Добавить
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        }
+    }
+</div>
+
+<!-- Скрытые формы вне votingForm -->
+<form id="removeDateForm" asp-action="RemoveProposedDate"
+      method="post" style="display:none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="eventId" value="@Model.Id" />
+    <input type="hidden" id="removeDateId" name="dateId" />
+</form>
+
+<form id="setFinalForm" asp-action="SetFinalDate"
+      method="post" style="display:none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="eventId" value="@Model.Id" />
+    <input type="hidden" id="finalDateId" name="dateId" />
+</form>
+
+@section Scripts {
+    <script>
+        // ── Двойной клик на строку таблицы дашборда ──────────────────────
+        // (добавим в Index.cshtml, здесь не нужно)
+
+        // ── Поиск участников с автодополнением ───────────────────────────
+        let searchTimer = null;
+
+        function searchUsers(query) {
+            clearTimeout(searchTimer);
+            const dropdown = document.getElementById('searchDropdown');
+
+            if (query.length < 2) {
+                dropdown.style.display = 'none';
+                return;
+            }
+
+            searchTimer = setTimeout(async () => {
+                const resp = await fetch(
+                    `/Events/SearchUsers?query=${encodeURIComponent(query)}&eventId=@Model.Id`
+                );
+                const users = await resp.json();
+                renderDropdown(users);
+            }, 300);
+        }
+
+        function renderDropdown(users) {
+            const dropdown = document.getElementById('searchDropdown');
+
+            if (!users.length) {
+                dropdown.innerHTML =
+                    '<div style="padding:10px 14px; font-size:13px; color:var(--text-sub);">' +
+                    'Пользователи не найдены</div>';
+                dropdown.style.display = 'block';
+                return;
+            }
+
+            dropdown.innerHTML = users.map(u => `
+                <div onclick="selectUser('${u.login}')"
+                     style="padding:9px 14px; font-size:13px; cursor:pointer;
+                            border-bottom:1px solid var(--border);
+                            display:flex; align-items:center; gap:8px;"
+                     onmouseover="this.style.background='var(--bg)'"
+                     onmouseout="this.style.background='transparent'">
+                    <span style="font-weight:600;">${u.login}</span>
+                    <span style="color:var(--text-sub); font-size:12px;">${u.email}</span>
+                    ${u.isPublic
+                        ? '<span class="badge-ep badge-green" style="margin-left:auto;">открытый</span>'
+                        : '<span class="badge-ep badge-grey" style="margin-left:auto;">закрытый</span>'
+                    }
+                </div>
+            `).join('');
+
+            dropdown.style.display = 'block';
+        }
+
+        function selectUser(login) {
+            document.getElementById('participantSearch').value = login;
+            document.getElementById('selectedLogin').value     = login;
+            document.getElementById('searchDropdown').style.display = 'none';
+            document.getElementById('addParticipantForm').submit();
+        }
+
+        // Закрывать дропдаун при клике вне его
+        document.addEventListener('click', e => {
+            const wrap = document.getElementById('participantSearch');
+            const drop = document.getElementById('searchDropdown');
+            if (wrap && !wrap.contains(e.target))
+                drop.style.display = 'none';
+        });
+
+         // Блокировка/разблокировка голосования
+        function enableVoting() {
+            // Разблокируем все чекбоксы
+            document.querySelectorAll('.vote-checkbox')
+                .forEach(cb => { cb.disabled = false; });
+
+            // Скрываем блок "Вы проголосовали"
+            const votedBlock = document.getElementById('votedBlock');
+            if (votedBlock) votedBlock.style.display = 'none';
+
+            // Показываем кнопку "Сохранить голос"
+            const saveBlock = document.getElementById('saveVoteBlock');
+            if (saveBlock) saveBlock.style.display = 'block';
+        }
+
+        // Показать/скрыть детали голосования
+        function toggleDetails(dateId) {
+            const block = document.getElementById('details-' + dateId);
+            if (!block) return;
+            const isHidden = block.style.display === 'none';
+            block.style.display = isHidden ? 'block' : 'none';
+        }
+
+        // Предупреждение при назначении финальной даты
+        function confirmFinalDate(allVoted) {
+            // allVoted приходит как строка 'true'/'false'
+            if (allVoted !== true && allVoted !== 'true') {
+                return confirm(
+                    '⚠️ Не все участники проголосовали.\n' +
+                    'Назначить эту дату итоговой?'
+                );
+            }
+            return confirm('Назначить эту дату итоговой для всех участников?');
+        }
+
+        function removeDate(dateId) {
+            if (!confirm('Удалить дату?')) return;
+            document.getElementById('removeDateId').value = dateId;
+            document.getElementById('removeDateForm').submit();
+        }
+
+        function setFinalDate(dateId, allVoted) {
+            if (allVoted !== true && allVoted !== 'true') {
+                if (!confirm('⚠️ Не все участники проголосовали.\nНазначить эту дату итоговой?'))
+                    return;
+            } else {
+                if (!confirm('Назначить эту дату итоговой для всех участников?'))
+                    return;
+            }
+            document.getElementById('finalDateId').value = dateId;
+            document.getElementById('setFinalForm').submit();
+        }
+
+        function copyInviteLink() {
+            const input = document.getElementById('inviteLink');
+            if (!input) return;
+            input.select();
+            navigator.clipboard.writeText(input.value)
+                .then(() => alert('Ссылка скопирована!'))
+                .catch(() => {
+                    document.execCommand('copy');
+                    alert('Ссылка скопирована!');
+                });
+        }
+    </script>
+}

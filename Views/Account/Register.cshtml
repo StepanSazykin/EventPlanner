@@ -1,0 +1,201 @@
+﻿<!-- File: Views/Account/Register.cshtml -->
+@model EventPlanner.Models.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Регистрация";
+    Layout = "_Layout";
+}
+
+<div class="auth-wrap">
+    <h2>Регистрация</h2>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert-ep alert-error">
+            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <div>@error.ErrorMessage</div>
+            }
+        </div>
+    }
+
+    <form asp-action="Register" asp-controller="Account" method="post">
+        @Html.AntiForgeryToken()
+
+        <input type="hidden" name="returnUrl"
+               value="@(ViewBag.ReturnUrl ?? Context.Request.Query["returnUrl"].ToString())" />
+
+        <div class="form-group-ep">
+            <label asp-for="Login">Логин</label>
+            <input asp-for="Login" type="text"
+                   placeholder="Только латиница, цифры, _"
+                   autocomplete="username" />
+        </div>
+
+        <div class="form-group-ep">
+            <label asp-for="Email">Email</label>
+            <input asp-for="Email" type="email"
+                   placeholder="example@mail.ru"
+                   autocomplete="email" />
+        </div>
+
+        <div class="form-group-ep">
+            <label asp-for="Password">Пароль</label>
+
+            <!-- Поле пароля + кнопки -->
+            <div class="password-wrap">
+                <input asp-for="Password" type="password"
+                       id="regPassword"
+                       placeholder="Минимум 6 символов"
+                       autocomplete="new-password"
+                       oninput="checkStrength(this.value)" />
+                <button type="button" class="pwd-toggle"
+                        onclick="togglePassword('regPassword', this)"
+                        title="Показать/скрыть">
+                    👁
+                </button>
+                <button type="button" class="pwd-toggle"
+                        onclick="generatePassword()"
+                        title="Сгенерировать пароль">
+                    🎲
+                </button>
+            </div>
+
+            <!-- Индикатор сложности -->
+            <div style="margin-top:6px;">
+                <div class="strength-bar">
+                    <div id="strengthFill" class="strength-fill"></div>
+                </div>
+                <div id="strengthLabel"
+                     style="font-size:11px; margin-top:3px; color:var(--text-sub);">
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group-ep" style="margin-bottom:16px;">
+            <label asp-for="ConfirmPassword">Повторите пароль</label>
+            <div class="password-wrap">
+                <input asp-for="ConfirmPassword" type="password"
+                       id="regConfirm"
+                       placeholder="Повторите пароль"
+                       autocomplete="new-password"
+                       oninput="checkMatch()" />
+                <button type="button" class="pwd-toggle"
+                        onclick="togglePassword('regConfirm', this)"
+                        title="Показать/скрыть">
+                    👁
+                </button>
+            </div>
+            <div id="matchLabel"
+                 style="font-size:11px; margin-top:3px;"></div>
+        </div>
+
+        <button type="submit"
+                class="btn-ep btn-primary-ep"
+                style="width:100%; justify-content:center; margin-bottom:8px;">
+            Зарегистрироваться
+        </button>
+    </form>
+
+    <div class="auth-divider">— или —</div>
+
+    <a asp-action="Login" asp-controller="Account"
+       class="btn-ep btn-outline-ep"
+       style="width:100%; justify-content:center;">
+        Уже есть аккаунт? Войти
+    </a>
+</div>
+
+@section Scripts {
+    <script>
+        // ── Показать / скрыть пароль ──────────────────────────────
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.textContent = '🙈';
+            } else {
+                input.type = 'password';
+                btn.textContent = '👁';
+            }
+        }
+
+        // ── Генератор пароля ──────────────────────────────────────
+        function generatePassword() {
+            const chars = 'abcdefghijklmnopqrstuvwxyz' +
+                          'ABCDEFGHIJKLMNOPQRSTUVWXYZ' +
+                          '0123456789' +
+                          '!@@#$%^&*';
+            let pwd = '';
+            // Гарантируем минимум по 1 символу каждого типа
+            pwd += 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random()*26)];
+            pwd += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(Math.random()*26)];
+            pwd += '0123456789'[Math.floor(Math.random()*10)];
+            pwd += '!@@#$%^&*'[Math.floor(Math.random()*9)];
+            for (let i = 4; i < 12; i++) {
+                pwd += chars[Math.floor(Math.random() * chars.length)];
+            }
+            // Перемешать
+            pwd = pwd.split('').sort(() => Math.random() - 0.5).join('');
+
+            const input    = document.getElementById('regPassword');
+            const confirm  = document.getElementById('regConfirm');
+            input.type     = 'text';   // показываем сгенерированный пароль
+            input.value    = pwd;
+            confirm.value  = pwd;
+
+            checkStrength(pwd);
+            checkMatch();
+        }
+
+        // ── Индикатор сложности ───────────────────────────────────
+        function checkStrength(pwd) {
+            const fill  = document.getElementById('strengthFill');
+            const label = document.getElementById('strengthLabel');
+
+            if (!pwd) {
+                fill.style.width = '0';
+                fill.style.background = '';
+                label.textContent = '';
+                return;
+            }
+
+            let score = 0;
+            if (pwd.length >= 6)  score++;
+            if (pwd.length >= 10) score++;
+            if (/[A-Z]/.test(pwd)) score++;
+            if (/[0-9]/.test(pwd)) score++;
+            if (/[^a-zA-Z0-9]/.test(pwd)) score++;
+
+            const levels = [
+                { pct: '20%', color: '#C94040', text: 'Очень слабый' },
+                { pct: '40%', color: '#e07b39', text: 'Слабый'       },
+                { pct: '60%', color: '#d4a017', text: 'Средний'      },
+                { pct: '80%', color: '#5a9e6f', text: 'Хороший'      },
+                { pct: '100%',color: '#2D9B6F', text: 'Сильный'      },
+            ];
+
+            const lvl = levels[Math.min(score - 1, 4)] ?? levels[0];
+            fill.style.width      = lvl.pct;
+            fill.style.background = lvl.color;
+            label.style.color     = lvl.color;
+            label.textContent     = lvl.text;
+        }
+
+        // ── Совпадение паролей ────────────────────────────────────
+        function checkMatch() {
+            const pwd     = document.getElementById('regPassword').value;
+            const confirm = document.getElementById('regConfirm').value;
+            const label   = document.getElementById('matchLabel');
+
+            if (!confirm) { label.textContent = ''; return; }
+
+            if (pwd === confirm) {
+                label.style.color = '#2D9B6F';
+                label.textContent = '✓ Пароли совпадают';
+            } else {
+                label.style.color = '#C94040';
+                label.textContent = '✗ Пароли не совпадают';
+            }
+        }
+    </script>
+}

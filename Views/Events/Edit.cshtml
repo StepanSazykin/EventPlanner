@@ -1,0 +1,120 @@
+﻿<!-- File: Views/Events/Edit.cshtml -->
+@model EventPlanner.Models.ViewModels.EditEventViewModel
+@{
+    ViewData["Title"] = "Редактирование мероприятия";
+}
+
+<div class="page">
+    <div style="margin-bottom:12px;">
+        <a asp-action="Details" asp-route-id="@Model.Id"
+           class="btn-ep btn-outline-ep btn-sm-ep">
+            ← Назад к мероприятию
+        </a>
+    </div>
+
+    <div class="page-title">Редактирование мероприятия</div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert-ep alert-error mb-16">
+            @foreach (var error in ViewData.ModelState.Values
+                    .SelectMany(v => v.Errors))
+            {
+                <div>@error.ErrorMessage</div>
+            }
+        </div>
+    }
+
+    <!-- Форма редактирования — БЕЗ формы удаления внутри -->
+    <form asp-action="Edit" asp-controller="Events" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+
+        <div class="form-row-ep">
+            <div class="form-group-ep" style="flex:1">
+                <label asp-for="Title">
+                    Название <span class="field-required">*</span>
+                </label>
+                <input asp-for="Title" type="text"
+                       placeholder="Название мероприятия" />
+            </div>
+        </div>
+
+        <div class="form-row-ep">
+            <div class="form-group-ep" style="flex:1">
+                <label asp-for="Description">Описание</label>
+                <textarea asp-for="Description"
+                          placeholder="Краткое описание"
+                          rows="3"></textarea>
+            </div>
+        </div>
+
+        <div class="form-row-ep">
+            <div class="form-group-ep" style="flex:1">
+                <label asp-for="Goal">Цель</label>
+                <input asp-for="Goal" type="text"
+                       placeholder="Цель мероприятия" />
+            </div>
+            <div class="form-group-ep" style="flex:0 0 200px">
+                <label asp-for="CategoryId">Категория</label>
+                <select asp-for="CategoryId"
+                        asp-items="Model.Categories">
+                    <option value="">— Выберите —</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row-ep">
+            <div class="form-group-ep" style="flex:1">
+                <label asp-for="VenueName">Место проведения</label>
+                <input asp-for="VenueName" type="text"
+                       placeholder="Адрес или название площадки" />
+            </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:20px 0;" />
+
+        <div style="display:flex; gap:8px; align-items:center;">
+            <button type="submit" class="btn-ep btn-primary-ep">
+                Сохранить изменения
+            </button>
+            <a asp-action="Details" asp-route-id="@Model.Id"
+               class="btn-ep btn-outline-ep">
+                Отмена
+            </a>
+
+            <!-- Кнопка удаления — вызывает внешнюю форму через JS -->
+            <div style="margin-left:auto;">
+                <button type="button"
+                        class="btn-ep btn-danger-ep"
+                        onclick="confirmDelete()">
+                    🗑 Удалить мероприятие
+                </button>
+            </div>
+        </div>
+
+        <p class="field-hint mt-8">
+            <span class="field-required">*</span> — обязательное поле
+        </p>
+    </form>
+</div>
+
+<!-- Форма удаления — ВНЕ формы редактирования -->
+<form id="deleteForm"
+      asp-action="Delete"
+      asp-controller="Events"
+      method="post"
+      style="display:none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@Model.Id" />
+</form>
+
+@section Scripts {
+    <script>
+        function confirmDelete() {
+            if (confirm('Удалить мероприятие? Это действие нельзя отменить.\nВсе участники, задачи и даты будут удалены.')) {
+                document.getElementById('deleteForm').submit();
+            }
+        }
+    </script>
+}

@@ -1,0 +1,256 @@
+﻿<!-- File: Views/Calendar/Index.cshtml -->
+@model CalendarViewModel
+@{
+    ViewData["Title"] = "Календарь";
+    var culture = new System.Globalization.CultureInfo("ru-RU");
+    var prevMonth = Model.Month == 1
+        ? new { year = Model.Year - 1, month = 12 }
+        : new { year = Model.Year, month = Model.Month - 1 };
+    var nextMonth = Model.Month == 12
+        ? new { year = Model.Year + 1, month = 1 }
+        : new { year = Model.Year, month = Model.Month + 1 };
+}
+
+<div class="page">
+    <!-- Навигация по месяцам -->
+    <div style="display:flex; align-items:center;
+                justify-content:space-between; margin-bottom:16px;">
+        <a asp-action="Index" asp-controller="Calendar"
+           asp-route-year="@prevMonth.year"
+           asp-route-month="@prevMonth.month"
+           class="btn-ep btn-outline-ep btn-sm-ep">
+            ← @(new System.Globalization.CultureInfo("ru-RU")
+                        .DateTimeFormat.GetMonthName(prevMonth.month))
+        </a>
+
+        <h2 style="font-size:16px; font-weight:600; text-transform:capitalize;">
+            @Model.MonthName @Model.Year
+        </h2>
+
+        <a asp-action="Index" asp-controller="Calendar"
+           asp-route-year="@nextMonth.year"
+           asp-route-month="@nextMonth.month"
+           class="btn-ep btn-outline-ep btn-sm-ep">
+            @(new System.Globalization.CultureInfo("ru-RU")
+                        .DateTimeFormat.GetMonthName(nextMonth.month)) →
+        </a>
+    </div>
+
+    <!-- Сетка календаря -->
+    <div style="border:1px solid var(--border); border-radius:var(--radius);
+                overflow:hidden; margin-bottom:20px;">
+
+        <!-- Заголовки дней недели -->
+        <div style="display:grid; grid-template-columns:repeat(7,1fr);
+                    background:var(--bg);
+                    border-bottom:1px solid var(--border);">
+            @foreach (var day in new[] { "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" })
+                        {
+                <div style="text-align:center; padding:8px 4px;
+                                font-size:11px; font-weight:600;
+                                letter-spacing:.05em; text-transform:uppercase;
+                                color:var(--text-sub);">
+                    @day
+                </div>
+            }
+        </div>
+
+        <!-- Дни месяца -->
+        <div style="display:grid; grid-template-columns:repeat(7,1fr);">
+            @{
+                // Пустые ячейки до первого дня
+                for (int i = 1; i < Model.StartDayOfWeek; i++)
+                {
+                    <div style="min-height:64px; padding:6px;
+                                        border:1px solid var(--border);
+                                        background:var(--bg); opacity:.4;"></div>
+                }
+
+                for (int day = 1; day <= Model.DaysInMonth; day++)
+                {
+                    var currentDay = day;
+                    var hasEvents = Model.EventsByDay.ContainsKey(currentDay);
+                    var isToday = Model.Today.Year == Model.Year &&
+                    Model.Today.Month == Model.Month &&
+                    Model.Today.Day == currentDay;
+                    var dayEvents = hasEvents
+                    ? Model.EventsByDay[currentDay] : [];
+
+                    var cellBg = isToday ? "#1C2333" :
+                    hasEvents ? "var(--accent-lt)" : "var(--surface)";
+                    var dayColor = isToday ? "#fff" :
+                    hasEvents ? "var(--accent)" : "var(--text)";
+                    var border = isToday ? "2px solid #1C2333" :
+                    hasEvents ? "1px solid #9BB8F5" :
+                    "1px solid var(--border)";
+
+                    <div style="min-height:64px; padding:6px;
+                                        border:@border;
+                                        background:@cellBg;
+                                        cursor:@(hasEvents ? "pointer" : "default");"
+                         onclick="@(hasEvents ? $"scrollToDay({currentDay})" : "")">
+
+                        <!-- Номер дня -->
+                        <div style="font-size:13px; font-weight:@(isToday || hasEvents ? "600" : "400");
+                                            color:@dayColor; margin-bottom:3px;">
+                            @currentDay
+                            @if (hasEvents)
+                            {
+                                <span style="font-size:10px;">★</span>
+                            }
+                        </div>
+
+                        <!-- Метки событий -->
+                        @foreach (var ev in dayEvents.Take(2))
+                        {
+                            <div style="font-size:10px; padding:1px 4px;
+                                                    border-radius:2px; margin-bottom:1px;
+                                                    white-space:nowrap; overflow:hidden;
+                                                    text-overflow:ellipsis;
+                                                    background:@(ev.IsLeader ? "rgba(59,111,224,.15)" : "rgba(45,155,111,.15)");
+                                                    color:@(ev.IsLeader ? "var(--accent)" : "var(--green)");">
+                                @ev.Title
+                            </div>
+                        }
+                        @if (dayEvents.Count > 2)
+                        {
+                            <div style="font-size:10px; color:var(--text-sub);">
+                                +@(dayEvents.Count - 2) ещё
+                            </div>
+                        }
+                    </div>
+                }
+
+                // Пустые ячейки после последнего дня
+                var lastDayOfWeek = (Model.StartDayOfWeek + Model.DaysInMonth - 1) % 7;
+                if (lastDayOfWeek == 0) lastDayOfWeek = 7;
+                for (int i = lastDayOfWeek; i < 7; i++)
+                {
+                    <div style="min-height:64px; padding:6px;
+                                        border:1px solid var(--border);
+                                        background:var(--bg); opacity:.4;"></div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- Легенда -->
+    <div style="display:flex; gap:16px; margin-bottom:20px;
+                font-size:12px; color:var(--text-sub);">
+        <span>★ — дата мероприятия</span>
+        <span style="display:flex; align-items:center; gap:4px;">
+            <span style="width:10px; height:10px; border-radius:2px;
+                         background:rgba(45,155,111,.3); display:inline-block;"></span>
+            Финальная дата
+        </span>
+        <span style="display:flex; align-items:center; gap:4px;">
+            <span style="width:10px; height:10px; border-radius:2px;
+                         background:rgba(59,111,224,.3); display:inline-block;"></span>
+            Лидирующая дата
+        </span>
+    </div>
+
+    <!-- Список событий месяца -->
+    @if (!Model.AllEvents.Any())
+    {
+        <div style="padding:24px; text-align:center; color:var(--text-sub);
+                        border:1px dashed var(--border); border-radius:var(--radius);">
+            В @(Model.MonthName.ToLower()) @Model.Year нет запланированных мероприятий
+        </div>
+    }
+    else
+    {
+        <div class="section-head mb-12">
+            <h3>События в @(Model.MonthName.ToLower()) @Model.Year</h3>
+        </div>
+
+        <div style="border:1px solid var(--border); border-radius:var(--radius);
+                        background:var(--surface); padding:0 14px;">
+            @foreach (var ev in Model.AllEvents)
+            {
+                var eventColor = ev.IsLeader ? "var(--accent)" : "var(--green)";
+                <div id="day-@ev.Date.Day" data-day="@ev.Date.Day"
+                     style="display:flex; align-items:center; gap:12px;
+                                    padding:10px 0;
+                                    border-bottom:1px solid var(--border);">
+
+                    <!-- Дата -->
+                    <div style="flex:0 0 110px;">
+                        <div style="font-size:13px; font-weight:600;
+                                            color:@eventColor;">
+                            @ev.Date.ToString("d MMMM", culture)
+                        </div>
+                        @if (ev.Time.HasValue)
+                        {
+                            <div style="font-size:11px; color:var(--text-sub);">
+                                @ev.Time.Value.ToString("HH:mm")
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Название -->
+                    <div style="flex:1; font-size:13px; font-weight:500;">
+                        @ev.Title
+                    </div>
+
+                    <!-- Тип даты -->
+                    <div>
+                        @if (ev.IsLeader)
+                        {
+                            <span class="badge-ep badge-blue">лидер голосов</span>
+                        }
+                        else
+                        {
+                            <span class="badge-ep badge-green">финальная</span>
+                        }
+                    </div>
+
+                    <!-- Статус -->
+                    <div>
+                        @if (ev.StatusName == "Активное")
+                        {
+                            <span class="badge-ep badge-green">Активное</span>
+                        }
+                        else
+                        {
+                            <span class="badge-ep badge-grey">@ev.StatusName</span>
+                        }
+                    </div>
+
+                    <!-- Открыть -->
+                    <a href="/Events/Details/@ev.Id"
+                       target="_blank"
+                       class="btn-ep btn-outline-ep btn-sm-ep">
+                        Открыть ↗
+                    </a>
+                </div>
+            }
+        </div>
+        <p class="field-hint mt-8">
+            ★ — даты с наибольшим числом голосов или назначенные итоговыми
+        </p>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function scrollToDay(day) {
+            // Убираем предыдущую подсветку
+            document.querySelectorAll('.day-highlight')
+                .forEach(el => el.classList.remove('day-highlight'));
+
+            const el = document.getElementById('day-' + day);
+            if (!el) return;
+
+            // Добавляем подсветку
+            el.classList.add('day-highlight');
+
+            // Скроллим если нужно
+            el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            // Убираем подсветку через 2 секунды
+            setTimeout(() =>
+                el.classList.remove('day-highlight'), 2000);
+        }
+    </script>
+}

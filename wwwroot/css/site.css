@@ -1,0 +1,649 @@
+﻿/* File: wwwroot/css/site.css */
+
+/* ── CSS-переменные (из wireframe) ── */
+:root {
+    --bg: #F5F6F8;
+    --surface: #FFFFFF;
+    --border: #C8CDD6;
+    --border-dk: #8A93A2;
+    --text: #1C2333;
+    --text-sub: #5C6478;
+    --accent: #3B6FE0;
+    --accent-lt: #E8EFFE;
+    --green: #2D9B6F;
+    --green-lt: #E4F6EE;
+    --red-lt: #FEE8E8;
+    --red: #C94040;
+    --radius: 6px;
+    --shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+
+/* ── Сброс и базовые стили ── */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    margin: 0;
+}
+
+/* ── Topbar ── */
+.topbar {
+    display: flex;
+    align-items: center;
+    background: #1C2333;
+    padding: 0 20px;
+    height: 44px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+    .topbar .logo {
+        font-size: 14px;
+        font-weight: 600;
+        color: #fff;
+        margin-right: 28px;
+        letter-spacing: .02em;
+        text-decoration: none;
+    }
+
+.topbar-nav {
+    display: flex;
+    gap: 2px;
+    flex: 1;
+}
+
+    .topbar-nav a {
+        font-size: 12.5px;
+        color: rgba(255,255,255,.65);
+        text-decoration: none;
+        padding: 0 12px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        border-bottom: 2px solid transparent;
+        transition: .15s;
+    }
+
+        .topbar-nav a:hover,
+        .topbar-nav a.active {
+            color: #fff;
+            border-bottom-color: var(--accent);
+        }
+
+.topbar-user {
+    font-size: 12px;
+    color: rgba(255,255,255,.55);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+}
+
+    .topbar-user span {
+        background: rgba(255,255,255,.12);
+        border-radius: 4px;
+        padding: 3px 10px;
+        color: rgba(255,255,255,.8);
+    }
+
+    .topbar-user a {
+        color: rgba(255,255,255,.55);
+        text-decoration: none;
+        font-size: 12px;
+    }
+
+        .topbar-user a:hover {
+            color: #fff;
+        }
+
+/* ── Основной контейнер страниц ── */
+.page {
+    padding: 24px 24px 28px;
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.page-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 20px;
+}
+
+/* ── Карточки статистики ── */
+.stats {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    background: var(--surface);
+}
+
+    .stat-card .val {
+        font-size: 26px;
+        font-weight: 600;
+        color: var(--accent);
+        line-height: 1;
+        margin-bottom: 4px;
+    }
+
+    .stat-card .lbl {
+        font-size: 12px;
+        color: var(--text-sub);
+    }
+
+/* ── Таблица ── */
+.tbl {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .tbl th {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+        color: var(--text-sub);
+        background: var(--bg);
+        border: 1px solid var(--border);
+        padding: 7px 12px;
+        text-align: left;
+    }
+
+    .tbl td {
+        border: 1px solid var(--border);
+        padding: 8px 12px;
+        vertical-align: middle;
+        font-size: 13px;
+        background: var(--surface);
+    }
+
+    .tbl tr:hover td {
+        background: #F8F9FC;
+    }
+
+/* ── Бейджи ── */
+.badge-ep {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 3px;
+    border: 1px solid;
+}
+
+.badge-green {
+    background: var(--green-lt);
+    color: var(--green);
+    border-color: #9FD6BB;
+}
+
+.badge-blue {
+    background: var(--accent-lt);
+    color: var(--accent);
+    border-color: #9BB8F5;
+}
+
+.badge-grey {
+    background: #F0F1F4;
+    color: var(--text-sub);
+    border-color: var(--border);
+}
+
+.badge-red {
+    background: var(--red-lt);
+    color: var(--red);
+    border-color: #F2AAAA;
+}
+
+/* ── Кнопки ── */
+.btn-ep {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: var(--radius);
+    border: 1px solid;
+    cursor: pointer;
+    text-decoration: none;
+    transition: .15s;
+    white-space: nowrap;
+}
+
+.btn-primary-ep {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+}
+
+    .btn-primary-ep:hover {
+        background: #2d5bc7;
+        color: #fff;
+    }
+
+.btn-outline-ep {
+    background: #fff;
+    color: var(--text);
+    border-color: var(--border);
+}
+
+    .btn-outline-ep:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+
+.btn-danger-ep {
+    background: #fff;
+    color: var(--red);
+    border-color: #F2AAAA;
+}
+
+    .btn-danger-ep:hover {
+        background: var(--red-lt);
+    }
+
+.btn-sm-ep {
+    font-size: 11.5px;
+    padding: 4px 10px;
+}
+
+/* ── Формы ── */
+.form-group-ep {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+    .form-group-ep label {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-sub);
+    }
+
+    .form-group-ep input,
+    .form-group-ep select,
+    .form-group-ep textarea {
+        font-family: 'IBM Plex Sans', sans-serif;
+        font-size: 13px;
+        color: var(--text);
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 7px 10px;
+        outline: none;
+        width: 100%;
+    }
+
+        .form-group-ep input:focus,
+        .form-group-ep select:focus,
+        .form-group-ep textarea:focus {
+            border-color: var(--accent);
+            background: #fff;
+        }
+
+    .form-group-ep textarea {
+        resize: vertical;
+        min-height: 60px;
+    }
+
+.field-required {
+    color: var(--accent);
+}
+
+.field-hint {
+    font-size: 11px;
+    color: var(--text-sub);
+}
+
+/* ── Карточка мероприятия (на странице события) ── */
+.event-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    background: var(--surface);
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+}
+
+/* ── Вкладки ── */
+.tabs-ep {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+}
+
+.tab-ep {
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 18px;
+    color: var(--text-sub);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: .15s;
+}
+
+    .tab-ep:hover {
+        color: var(--text);
+    }
+
+    .tab-ep.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+    }
+
+/* ── Прогресс-бар ── */
+.progress-ep {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.progress-fill-ep {
+    height: 100%;
+    background: var(--green);
+    border-radius: 3px;
+    transition: width .3s;
+}
+
+/* ── Панель (panel) ── */
+.panel-ep {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    background: var(--bg);
+    margin-top: 16px;
+}
+
+    .panel-ep h4 {
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-bottom: 12px;
+        color: var(--text);
+    }
+
+/* ── Section header ── */
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+    .section-head h3 {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        margin: 0;
+    }
+
+/* ── Auth-экран ── */
+.auth-wrap {
+    max-width: 360px;
+    margin: 60px auto;
+    padding: 32px 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+}
+
+    .auth-wrap h2 {
+        font-size: 17px;
+        font-weight: 600;
+        text-align: center;
+        margin-bottom: 24px;
+    }
+
+.auth-divider {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-sub);
+    margin: 14px 0;
+}
+
+/* ── Алерты ── */
+.alert-ep {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    margin-bottom: 16px;
+    border: 1px solid;
+}
+
+.alert-error {
+    background: var(--red-lt);
+    color: var(--red);
+    border-color: #F2AAAA;
+}
+
+.alert-success {
+    background: var(--green-lt);
+    color: var(--green);
+    border-color: #9FD6BB;
+}
+
+/* ── Утилиты ── */
+.text-sub {
+    color: var(--text-sub);
+    font-size: 12px;
+}
+
+.bold {
+    font-weight: 600;
+}
+
+.mt-8 {
+    margin-top: 8px;
+}
+
+.mt-16 {
+    margin-top: 16px;
+}
+
+.mb-16 {
+    margin-bottom: 16px;
+}
+
+.d-flex {
+    display: flex;
+}
+
+.gap-8 {
+    gap: 8px;
+}
+
+.gap-12 {
+    gap: 12px;
+}
+
+/* ── Поле пароля с кнопками ── */
+.password-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.password-wrap input {
+    flex: 1;
+    padding-right: 8px;
+}
+
+.pwd-toggle {
+    flex-shrink: 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 8px;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    transition: .15s;
+    color: var(--text-sub);
+}
+
+    .pwd-toggle:hover {
+        border-color: var(--accent);
+        background: var(--accent-lt);
+    }
+
+/* ── Индикатор сложности пароля ── */
+.strength-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.strength-fill {
+    height: 100%;
+    width: 0;
+    border-radius: 2px;
+    transition: width .3s, background .3s;
+}
+
+/* ── Строка формы (несколько полей в ряд) ── */
+.form-row-ep {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 0;
+    align-items: flex-start;
+}
+
+.form-row-ep .form-group-ep {
+    margin-bottom: 12px;
+}
+
+/* Подсветка строки события в календаре */
+.day-highlight {
+    background: var(--accent-lt) !important;
+    transition: background .3s;
+}
+
+/* ── Адаптивность ── */
+@media (max-width: 640px) {
+    .stats {
+        flex-direction: column;
+    }
+
+    .form-row-ep {
+        flex-direction: column;
+    }
+
+    .form-group-ep.fixed-200,
+    .form-group-ep[style*="flex:0 0 200px"] {
+        flex: 1 !important;
+    }
+
+    .topbar-nav a {
+        padding: 0 8px;
+        font-size: 11px;
+    }
+
+    .page {
+        padding: 16px;
+    }
+
+    .tbl th, .tbl td {
+        padding: 6px 8px;
+        font-size: 12px;
+    }
+}
+
+/* ── Улучшенные переходы ── */
+.btn-ep {
+    transition: all .15s ease;
+}
+
+.tab-ep {
+    transition: all .15s ease;
+}
+
+.tbl tr {
+    transition: background .1s ease;
+}
+
+/* ── Лого кликабельный ── */
+.topbar .logo {
+    cursor: pointer;
+}
+
+    .topbar .logo:hover {
+        opacity: .85;
+    }
+
+/* ── Пустые состояния ── */
+.empty-state {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-sub);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+}
+
+    .empty-state .empty-icon {
+        font-size: 32px;
+        margin-bottom: 12px;
+    }
+
+/* ── Улучшенный прогресс-бар ── */
+.progress-ep {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-fill-ep {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), #4abe8a);
+    border-radius: 4px;
+    transition: width .4s ease;
+}
+
+/* ── Tooltip-подсказки ── */
+[title] {
+    cursor: help;
+}
+
+/* ── Улучшенные карточки статистики ── */
+.stat-card {
+    transition: box-shadow .15s;
+}
+
+    .stat-card:hover {
+        box-shadow: 0 2px 8px rgba(0,0,0,.1);
+    }
+
+/* ── Страница профиля ── */
+.profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+}
+
+@media (max-width: 600px) {
+    .profile-grid {
+        grid-template-columns: 1fr;
+    }
+}
